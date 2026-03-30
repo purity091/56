@@ -108,7 +108,7 @@ const INITIAL_SLIDES: Slide[] = [
 ];
 
 type TabType = 'ai' | 'content' | 'theme' | 'css';
-type AspectRatio = 'square' | 'youtube';
+type AspectRatio = 'square' | 'youtube' | 'portrait';
 
 const App: React.FC = () => {
   const [slides, setSlides] = useState<Slide[]>(INITIAL_SLIDES);
@@ -119,7 +119,7 @@ const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('ai');
   const [customCss, setCustomCss] = useState('');
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('youtube');
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('portrait');
 
   const previewRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -242,6 +242,13 @@ const App: React.FC = () => {
                   <Square className="w-4 h-4" />
                   مربع (1:1)
                 </button>
+                <button
+                  onClick={() => setAspectRatio('portrait')}
+                  className={`aspect-ratio-btn ${aspectRatio === 'portrait' ? 'active' : 'default'}`}
+                >
+                  <div className="w-4 h-5 border-2 border-current rounded-sm" />
+                  طولي (4:5)
+                </button>
              </div>
           </div>
 
@@ -277,6 +284,15 @@ const App: React.FC = () => {
                   className="input-field"
                   rows={2}
                 />
+                <div className="mt-2">
+                  <label className="slider-label">حجم العنوان الرئيسي ({currentSlide?.titleSize || 56}px)</label>
+                  <input 
+                    type="range" min="20" max="120" step="1" 
+                    value={currentSlide?.titleSize || 56} 
+                    onChange={(e) => updateSlide('titleSize', parseInt(e.target.value))} 
+                    className="slider-input" 
+                  />
+                </div>
               </div>
               <div>
                 <label className="input-label">العنوان الفرعي</label>
@@ -286,6 +302,15 @@ const App: React.FC = () => {
                   className="input-field"
                   rows={3}
                 />
+                <div className="mt-2">
+                  <label className="slider-label">حجم العنوان الفرعي ({currentSlide?.subtitleSize || 28}px)</label>
+                  <input 
+                    type="range" min="10" max="80" step="1" 
+                    value={currentSlide?.subtitleSize || 28} 
+                    onChange={(e) => updateSlide('subtitleSize', parseInt(e.target.value))} 
+                    className="slider-input" 
+                  />
+                </div>
               </div>
 
               {/* Background Image Upload */}
@@ -446,7 +471,11 @@ const App: React.FC = () => {
         </div>
 
         {/* The Slide Canvas */}
-        <div className={`slide-canvas-container ${aspectRatio === 'youtube' ? 'aspect-youtube' : 'aspect-square'}`}>
+        <div className={`slide-canvas-container ${
+          aspectRatio === 'youtube' ? 'aspect-youtube' : 
+          aspectRatio === 'square' ? 'aspect-square' : 
+          'aspect-portrait'
+        }`}>
 
           {/* Navigation */}
           <button onClick={() => setCurrentSlideIndex(prev => Math.max(0, prev - 1))} className="nav-btn prev"><ChevronLeft className="w-8 h-8" /></button>
@@ -456,7 +485,13 @@ const App: React.FC = () => {
           <div
             ref={previewRef}
             className={`slide-canvas bg-gradient-to-br ${currentTheme.bgGradient}`}
-            style={{ direction: 'rtl' }}
+            style={{ 
+              direction: 'rtl',
+              '--primary-color': currentTheme.primaryColor,
+              '--accent-color': currentTheme.accentColor,
+              '--text-primary': currentTheme.textColor,
+              '--text-secondary': currentTheme.secondaryTextColor
+            } as React.CSSProperties}
           >
             {/* Background Image Layer */}
             {currentSlide?.backgroundImage && (
@@ -476,53 +511,50 @@ const App: React.FC = () => {
 
             {/* Branding Header */}
             <div className="branding-section">
+              {/* BRANDING CARD (ALWAYS ON THE RIGHT IN RTL) */}
               <div className="branding-card">
-                {currentSlide?.logo ? (
-                  <img src={currentSlide.logo} alt="Logo" className="slide-logo" />
-                ) : (
-                  <div className="branding-text-container">
-                    <div className="branding-title">المستثمر</div>
-                    <div className="branding-subtitle" style={{ color: currentTheme.primaryColor }}>Premium Insights</div>
-                  </div>
-                )}
                 <div className="branding-accent-bar" style={{ backgroundColor: currentTheme.primaryColor }} />
+                <div className="branding-text-container">
+                  <div className="branding-title">المستثمر</div>
+                  <div className="branding-subtitle" style={{ color: currentTheme.primaryColor }}>Premium Insights</div>
+                </div>
               </div>
+
+              {/* UPLOADED LOGO (ALWAYS ON THE LEFT IN RTL) */}
+              {currentSlide?.logo && (
+                <div className="uploaded-logo-card">
+                  <img src={currentSlide.logo} alt="Logo" className="slide-logo" />
+                  <div className="branding-accent-bar" style={{ backgroundColor: currentTheme.primaryColor }} />
+                </div>
+              )}
             </div>
 
             {/* Content Body */}
             <div className="content-section">
-              <h1 className="slide-title">
+              <h1 
+                className="slide-title"
+                style={{ fontSize: currentSlide?.titleSize ? `${currentSlide.titleSize}px` : undefined }}
+              >
                 {currentSlide?.title}
               </h1>
               <div className="slide-subtitle-container">
                  <div className="slide-subtitle-bar" style={{ backgroundColor: currentTheme.primaryColor }} />
-                 <p className="slide-subtitle">
+                 <p 
+                   className="slide-subtitle"
+                   style={{ fontSize: currentSlide?.subtitleSize ? `${currentSlide.subtitleSize}px` : undefined }}
+                 >
                    {currentSlide?.subtitle}
                  </p>
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="footer-section">
-              <div className="footer-card">
-                <div className="flex items-center gap-4">
-                   <div className="slide-counter" style={{ color: currentTheme.primaryColor }}>
-                      {String(currentSlideIndex + 1).padStart(2, '0')}
-                      <span className="slide-counter-separator">/</span>
-                      <span className="slide-counter-total">{String(slides.length).padStart(2, '0')}</span>
-                   </div>
-                </div>
+            {/* Redesigned Minimalist Footer */}
+            <div className="canvas-footer">
+              <div className="footer-content">
+                <span className="footer-brand">منصة المستثمر الاقتصادية</span>
+                <span className="footer-link">al-investor.com</span>
               </div>
-            </div>
-
-            {/* Bottom Footer Bar */}
-            <div className="footer-bar">
-              <div className="footer-bar-text-container">
-                <span className="footer-bar-right">منصة المستثمر</span>
-              </div>
-              <div className="footer-bar-text-container">
-                <span className="footer-bar-left">al_investor.com</span>
-              </div>
+              <div className="footer-accent-line" style={{ backgroundColor: currentTheme.primaryColor }} />
             </div>
 
             {/* Cinematic Overlay */}
@@ -536,7 +568,7 @@ const App: React.FC = () => {
              <button
                key={s.id}
                onClick={() => setCurrentSlideIndex(idx)}
-               className={`thumbnail-btn ${aspectRatio === 'youtube' ? 'youtube' : 'square'} ${
+               className={`thumbnail-btn ${aspectRatio === 'youtube' ? 'youtube' : aspectRatio === 'square' ? 'square' : 'portrait'} ${
                  idx === currentSlideIndex ? 'active' : 'default'
                }`}
              >

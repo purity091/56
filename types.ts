@@ -9,6 +9,8 @@ export interface Slide {
   bgOpacity?: number;
   bgScale?: number;
   logo?: string;
+  titleSize?: number;
+  subtitleSize?: number;
 }
 
 export interface ThemeConfig {
